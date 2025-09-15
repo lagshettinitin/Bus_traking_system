@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BusTrack - Public Transport Tracking System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+
+    <!-- Driver Homepage -->
+    <div id="driverHome" class="page">
+        <div class="header">
+            <h1>Driver Dashboard</h1>
+            <div class="bus-info">
+                <span id="currentBusNumber">Bus #123</span>
+                <span id="currentRoute">Route A</span>
+            </div>
+        </div>
+        
+        <div class="driver-buttons">
+            <button class="driver-btn start-trip" onclick="startTrip()" id="startTripBtn">
+                <i class="fas fa-play"></i>
+                <span>Start Trip</span>
+            </button>
+            
+            <button class="driver-btn next-stop" onclick="updateNextStop()" id="nextStopBtn" style="display: none;">
+                <i class="fas fa-map-marker-alt"></i>
+                <span>Next Stop</span>
+            </button>
+            
+            <button class="driver-btn stop-trip" onclick="stopTrip()" id="stopTripBtn" style="display: none;">
+                <i class="fas fa-stop"></i>
+                <span>Stop Trip</span>
+            </button>
+            
+            <button class="driver-btn emergency" onclick="reportEmergency()">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>Emergency</span>
+            </button>
+        </div>
+
+        <div class="trip-status">
+            <h3>Trip Status</h3>
+            <div class="status-info">
+                <div class="status-item">
+                    <span class="label">Current Stop:</span>
+                    <span id="currentStop">Solapur City</span>
+                </div>
+                <div class="status-item">
+                    <span class="label">Next Stop:</span>
+                    <span id="nextStop">Mohol</span>
+                </div>
+                <div class="status-item">
+                    <span class="label">Trip Status:</span>
+                    <span id="tripStatus" class="status-parked">Not Started</span>
+                </div>
+                <div class="status-item" id="tripTimeItem" style="display: none;">
+                    <span class="label">Trip Duration:</span>
+                    <span id="tripDuration">00:00</span>
+                </div>
+                <div class="status-item" id="tripStartTimeItem" style="display: none;">
+                    <span class="label">Started At:</span>
+                    <span id="tripStartTimeDisplay">--:--</span>
+                </div>
+            </div>
+        </div>
+
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+
+    <!-- Location Popup Modal -->
+    <div id="locationPopup" class="popup-modal" style="display: none;">
+        <div class="popup-content">
+            <div class="popup-header">
+                <h3>Location Tracking Active</h3>
+                <button class="close-popup" onclick="closeLocationPopup()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="popup-body">
+                <div class="location-info">
+                    <div class="info-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <div class="info-details">
+                            <span class="label">Current Location:</span>
+                            <span class="value" id="currentLocationName">Solapur City</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-clock"></i>
+                        <div class="info-details">
+                            <span class="label">Start Time:</span>
+                            <span class="value" id="tripStartTime">10:30 AM</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-route"></i>
+                        <div class="info-details">
+                            <span class="label">Route:</span>
+                            <span class="value" id="tripRouteName">Route A - Solapur to Pandharpur</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-bus"></i>
+                        <div class="info-details">
+                            <span class="label">Bus Number:</span>
+                            <span class="value" id="tripBusNumber">Bus #123</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="popup-actions">
+                    <button class="popup-btn stop-btn" onclick="stopTripFromPopup()">
+                        <i class="fas fa-stop"></i>
+                        Stop Trip
+                    </button>
+                    <button class="popup-btn continue-btn" onclick="closeLocationPopup()">
+                        <i class="fas fa-check"></i>
+                        Continue
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Homepage -->
+    <div id="userHome" class="page active">
+        <div class="header">
+            <h1>BusTrack</h1>
+            <p>Find Your Bus</p>
+        </div>
+
+        <div class="route-selection">
+            <h3>Select Your Route</h3>
+            <div class="input-group">
+                <i class="fas fa-map-marker-alt"></i>
+                <select id="fromLocation">
+                    <option value="">From</option>
+                    <option value="solapur-city">Solapur City</option>
+                    <option value="pandharpur">Pandharpur</option>
+                    <option value="barshi">Barshi</option>
+                    <option value="akalkot">Akalkot</option>
+                    <option value="karmala">Karmala</option>
+                    <option value="mohol">Mohol</option>
+                    <option value="mangalwedha">Mangalwedha</option>
+                    <option value="sangola">Sangola</option>
+                    <option value="kurnur">Kurnur</option>
+                    <option value="takli">Takli</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <i class="fas fa-flag-checkered"></i>
+                <select id="toLocation">
+                    <option value="">To</option>
+                    <option value="solapur-city">Solapur City</option>
+                    <option value="pandharpur">Pandharpur</option>
+                    <option value="barshi">Barshi</option>
+                    <option value="akalkot">Akalkot</option>
+                    <option value="karmala">Karmala</option>
+                    <option value="mohol">Mohol</option>
+                    <option value="mangalwedha">Mangalwedha</option>
+                    <option value="sangola">Sangola</option>
+                    <option value="kurnur">Kurnur</option>
+                    <option value="takli">Takli</option>
+                </select>
+            </div>
+            <button class="search-btn" onclick="searchRoute()">Search Route</button>
+        </div>
+
+        <div class="map-container">
+            <div id="map" class="interactive-map"></div>
+            <div class="map-legend">
+                <div class="legend-item">
+                    <div class="bus-icon running"></div>
+                    <span>Bus Running</span>
+                </div>
+                <div class="legend-item">
+                    <div class="bus-icon delayed"></div>
+                    <span>Bus Delayed</span>
+                </div>
+                <div class="legend-item">
+                    <div class="bus-icon stopped"></div>
+                    <span>Bus Stopped</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <button class="action-btn" onclick="showAllBuses()">
+                <i class="fas fa-list"></i>
+                <span>All Buses</span>
+            </button>
+            <button class="action-btn" onclick="showFavorites()">
+                <i class="fas fa-heart"></i>
+                <span>Favorites</span>
+            </button>
+        </div>
+
+        <!-- All Buses Section -->
+        <div id="allBusesSection" class="buses-section" style="display: none;">
+            <div class="buses-header">
+                <h3>Available Buses</h3>
+                <button class="close-buses" onclick="hideAllBuses()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="buses-list" id="busesList">
+                <!-- Buses will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- User Route Details Page -->
+    <div id="routeDetails" class="page">
+        <div class="header">
+            <button class="back-btn" onclick="goBack()">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <h1>Route Details</h1>
+        </div>
+
+        <div class="route-info">
+            <div class="route-header">
+                <h2 id="routeName">Route A: Central to University</h2>
+                <div class="bus-status">
+                    <span id="busStatus" class="status-running">Running</span>
+                </div>
+            </div>
+
+            <div class="eta-info">
+                <div class="eta-card">
+                    <i class="fas fa-clock"></i>
+                    <div class="eta-details">
+                        <span class="eta-label">Next Bus Arrives In</span>
+                        <span class="eta-time" id="etaTime">5 minutes</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stops-list">
+                <h3>Stops</h3>
+                <div class="stop-item current">
+                    <div class="stop-marker"></div>
+                    <div class="stop-info">
+                        <span class="stop-name">Central Station</span>
+                        <span class="stop-time">Departed 2 min ago</span>
+                    </div>
+                </div>
+                <div class="stop-item next">
+                    <div class="stop-marker"></div>
+                    <div class="stop-info">
+                        <span class="stop-name">University Gate</span>
+                        <span class="stop-time">Arriving in 3 min</span>
+                    </div>
+                </div>
+                <div class="stop-item">
+                    <div class="stop-marker"></div>
+                    <div class="stop-info">
+                        <span class="stop-name">City Mall</span>
+                        <span class="stop-time">Arriving in 8 min</span>
+                    </div>
+                </div>
+                <div class="stop-item">
+                    <div class="stop-marker"></div>
+                    <div class="stop-info">
+                        <span class="stop-name">General Hospital</span>
+                        <span class="stop-time">Arriving in 12 min</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="emergency-notification" id="emergencyNotification" style="display: none;">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div class="notification-content">
+                <h4>Service Alert</h4>
+                <p id="emergencyMessage">Bus service is temporarily delayed due to traffic.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="bottom-nav">
+        <button class="nav-btn active" onclick="showUserHome()">
+            <i class="fas fa-user"></i>
+            <span>User</span>
+        </button>
+        <button class="nav-btn" onclick="showDriverHome()">
+            <i class="fas fa-user-tie"></i>
+            <span>Driver</span>
+        </button>
+    </div>
+
+    <!-- Leaflet JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
